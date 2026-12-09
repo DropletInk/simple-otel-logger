@@ -21,7 +21,7 @@ import {
   SingleLineJsonLogRecordExporter,
   MultiLineJsonLogRecordExporter,
 } from "./console-exporters.js";
-import { createMetricReader, startDefaultMetrics } from "./metrics.js";
+import { createMetricReader, startDefaultMetrics } from "./default-metrics.js";
 
 let started = false;
 
