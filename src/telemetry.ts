@@ -17,6 +17,7 @@ import {
 } from "@opentelemetry/sdk-logs";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { logs } from "@opentelemetry/api-logs";
+import { Attributes } from "@opentelemetry/api";
 import {
   SingleLineJsonLogRecordExporter,
   MultiLineJsonLogRecordExporter,
@@ -32,6 +33,7 @@ export interface TelemetryConfig {
   metricsExporterUrl?: string;
   logsExporterUrl?: string;
   metricsExportIntervalinMS?: number;
+  resourceAttributes?: Attributes;
 }
 
 function buildLogProcessors(config: TelemetryConfig): LogRecordProcessor[] {
@@ -71,6 +73,7 @@ export function initTelemetry(config: TelemetryConfig) {
   );
 
   const resource = resourceFromAttributes({
+    ...config.resourceAttributes,
     [ATTR_SERVICE_NAME]: config.serviceName,
     "deployment.environment": config.environment ?? "dev",
   });
@@ -107,6 +110,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig) {
   );
 
   const resource = resourceFromAttributes({
+    ...config.resourceAttributes,
     [ATTR_SERVICE_NAME]: config.serviceName,
     "deployment.environment": config.environment ?? "dev",
   });
