@@ -19,9 +19,16 @@ import {
 } from "@opentelemetry/sdk-logs";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { logs } from "@opentelemetry/api-logs";
-import { SingleLineJsonLogRecordExporter, MultiLineJsonLogRecordExporter } from "./console-exporters.js"
+import { HostMetrics } from "@opentelemetry/host-metrics";
+import {
+  SingleLineJsonLogRecordExporter,
+  MultiLineJsonLogRecordExporter,
+} from "./console-exporters.js";
 
 let started = false;
+function startDefaultMetrics(serviceName: string) {
+  new HostMetrics({ name: serviceName }).start();
+}
 
 export interface TelemetryConfig {
   serviceName: string;
@@ -29,6 +36,7 @@ export interface TelemetryConfig {
   exporterUrl: string;
   metricsExporterUrl?: string;
   logsExporterUrl?: string;
+  metricsExportIntervalinMS?: number;
 }
 
 function buildLogProcessors(config: TelemetryConfig): LogRecordProcessor[] {
@@ -55,6 +63,17 @@ function buildLogProcessors(config: TelemetryConfig): LogRecordProcessor[] {
   return logProcessors;
 }
 
+function createMetricReader(config: TelemetryConfig) {
+  const metricExporter = new OTLPMetricExporter({
+    url: config.metricsExporterUrl,
+  });
+
+  return new PeriodicExportingMetricReader({
+    exporter: metricExporter,
+    exportIntervalMillis: config.metricsExportIntervalinMS ?? 1000,
+  });
+}
+
 export function initTelemetry(config: TelemetryConfig) {
   if (started) return;
 
@@ -66,10 +85,7 @@ export function initTelemetry(config: TelemetryConfig) {
     url: config.metricsExporterUrl,
   });
 
-  const metricReader = new PeriodicExportingMetricReader({
-    exporter: metricExporter,
-    exportIntervalMillis: 5000,
-  });
+  const metricReader = createMetricReader(config);
 
   const resource = resourceFromAttributes({
     [ATTR_SERVICE_NAME]: config.serviceName,
@@ -91,6 +107,7 @@ export function initTelemetry(config: TelemetryConfig) {
   });
 
   sdk.start();
+  startDefaultMetrics(config.serviceName);
   started = true;
 }
 
@@ -105,10 +122,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig) {
     url: config.metricsExporterUrl,
   });
 
-  const metricReader = new PeriodicExportingMetricReader({
-    exporter: metricExporter,
-    exportIntervalMillis: 5000,
-  });
+  const metricReader = createMetricReader(config);
 
   const resource = resourceFromAttributes({
     [ATTR_SERVICE_NAME]: config.serviceName,
@@ -142,6 +156,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig) {
 
   return () => {
     sdk.start();
+    startDefaultMetrics(config.serviceName);
     started = true;
   };
 }
