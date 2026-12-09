@@ -2,6 +2,7 @@ import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { HostMetrics } from "@opentelemetry/host-metrics";
 import { metrics } from "@opentelemetry/api";
+import { MetricLoggingExporter } from "./metric-logging-exporter.js";
 
 /**
  *
@@ -70,7 +71,12 @@ export function startDefaultMetrics(serviceName: string) {
 export function createMetricReader(
   metricsExporterUrl?: string,
   exportIntervalMs = 1000,
+  metricNames: string[] = [],
 ) {
+  const otlpMetricExporter = new OTLPMetricExporter({
+    url: metricsExporterUrl,
+  });
+  
   const metricExporter = new OTLPMetricExporter({
     url: metricsExporterUrl,
   });
