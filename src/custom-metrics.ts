@@ -48,7 +48,7 @@ export function createObservableGauge(
   name: string,
   options?: customMetricsOptions,
 ) {
-  return meter.createObservableGauge;
+  return meter.createObservableGauge(name, options);
 }
 
 export function createUpDownCounter(
@@ -62,5 +62,5 @@ export function createObservableUpDownCounter(
   name: string,
   options?: customMetricsOptions,
 ) {
-  return meter.createObservableUpDownCounter;
+  return meter.createObservableUpDownCounter(name, options);
 }
