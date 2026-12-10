@@ -2,7 +2,7 @@ import { metrics } from "@opentelemetry/api";
 
 const meter = metrics.getMeter("dropletink/simple-otel-logger");
 
-export interface customMetricsOptions {
+export interface CustomMetricsOptions {
   description?: string;
   unit?: string;
 }
@@ -13,13 +13,13 @@ export interface customMetricsOptions {
  * @param options it carries optional fields like description & unit of the metric
  * @returns
  */
-export function createCounter(name: string, options?: customMetricsOptions) {
+export function createCounter(name: string, options?: CustomMetricsOptions) {
   return meter.createCounter(name, options);
 }
 
 export function createObservableCounter(
   name: string,
-  options?: customMetricsOptions,
+  options?: CustomMetricsOptions,
 ) {
   return meter.createObservableCounter(name, options);
 }
@@ -30,7 +30,7 @@ export function createObservableCounter(
  * @param options it carries optional fields like description & unit of the metric
  * @returns
  */
-export function createHistogram(name: string, options?: customMetricsOptions) {
+export function createHistogram(name: string, options?: CustomMetricsOptions) {
   return meter.createHistogram(name, options);
 }
 
@@ -40,27 +40,27 @@ export function createHistogram(name: string, options?: customMetricsOptions) {
  * @param options it carries optional fields like description & unit of the metric
  * @returns
  */
-export function createGauge(name: string, options?: customMetricsOptions) {
+export function createGauge(name: string, options?: CustomMetricsOptions) {
   return meter.createGauge(name, options);
 }
 
 export function createObservableGauge(
   name: string,
-  options?: customMetricsOptions,
+  options?: CustomMetricsOptions,
 ) {
   return meter.createObservableGauge(name, options);
 }
 
 export function createUpDownCounter(
   name: string,
-  options?: customMetricsOptions,
+  options?: CustomMetricsOptions,
 ) {
   return meter.createUpDownCounter(name, options);
 }
 
 export function createObservableUpDownCounter(
   name: string,
-  options?: customMetricsOptions,
+  options?: CustomMetricsOptions,
 ) {
   return meter.createObservableUpDownCounter(name, options);
 }
