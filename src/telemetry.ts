@@ -36,6 +36,7 @@ export interface TelemetryConfig {
   resourceAttributes?: Attributes;
   metricsLogging?: {
     metricNames: string[];
+    mode?: "periodic" | "event";
   };
 }
 
@@ -108,7 +109,9 @@ export function initTelemetry(config: TelemetryConfig = {}) {
   const metricReader = createMetricReader(
     resolvedConfig.metricsExporterUrl,
     resolvedConfig.metricsExportIntervalinMS,
-    resolvedConfig.metricsLogging?.metricNames,
+    resolvedConfig.metricsLogging?.mode === "periodic"
+      ? resolvedConfig.metricsLogging?.metricNames
+      : [],
   );
 
   const resource = resourceFromAttributes({
@@ -148,7 +151,9 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig = {}) {
   const metricReader = createMetricReader(
     resolvedConfig.metricsExporterUrl,
     resolvedConfig.metricsExportIntervalinMS,
-    resolvedConfig.metricsLogging?.metricNames,
+    resolvedConfig.metricsLogging?.mode === "periodic"
+      ? resolvedConfig.metricsLogging?.metricNames
+      : [],
   );
 
   const resource = resourceFromAttributes({

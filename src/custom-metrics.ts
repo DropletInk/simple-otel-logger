@@ -64,3 +64,47 @@ export function createObservableUpDownCounter(
 ) {
   return meter.createObservableUpDownCounter(name, options);
 }
+
+type EventMetricAggregation = "sum" | "latest";
+
+let eventMetricLoggingEnabled = false;
+let eventMetricNames = new Set<string>();
+
+const pendingEventMetrics: Record<string, number> = {};
+
+export function configureEventMetricLogging(
+  enabled: boolean,
+  metricNames: string[],
+): void {
+  eventMetricLoggingEnabled = enabled;
+  eventMetricNames = new Set(metricNames);
+  Object.keys(pendingEventMetrics).forEach(
+    (name) => delete pendingEventMetrics[name],
+  );
+}
+
+export function recordEventMetric(
+  name: string,
+  value: number,
+  aggregation: EventMetricAggregation,
+): void {
+  if (!eventMetricLoggingEnabled || !eventMetricNames.has(name)) {
+    return;
+  }
+
+  if (aggregation === "latest") {
+    pendingEventMetrics[name] = value;
+  } else {
+    pendingEventMetrics[name] = (pendingEventMetrics[name] ?? 0) + value;
+  }
+}
+
+export function consumeEventMetrics(): Record<string, number> | undefined {
+  const metrics = { ...pendingEventMetrics };
+
+  Object.keys(pendingEventMetrics).forEach(
+    (name) => delete pendingEventMetrics[name],
+  );
+
+  return Object.keys(metrics).length > 0 ? metrics : undefined;
+}
