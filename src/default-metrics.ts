@@ -76,10 +76,11 @@ export function createMetricReader(
   const otlpMetricExporter = new OTLPMetricExporter({
     url: metricsExporterUrl,
   });
-  
-  const metricExporter = new OTLPMetricExporter({
-    url: metricsExporterUrl,
-  });
+
+  const metricExporter =
+    metricNames.length > 0
+      ? new MetricLoggingExporter(otlpMetricExporter, metricNames)
+      : otlpMetricExporter;
 
   return new PeriodicExportingMetricReader({
     exporter: metricExporter,
