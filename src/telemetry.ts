@@ -23,6 +23,7 @@ import {
   MultiLineJsonLogRecordExporter,
 } from "./console-exporters.js";
 import { createMetricReader, startDefaultMetrics } from "./default-metrics.js";
+import { configureEventMetricLogging } from "./custom-metrics.js";
 
 let started = false;
 
@@ -102,6 +103,11 @@ export function initTelemetry(config: TelemetryConfig = {}) {
 
   const resolvedConfig = resolveTelemetryConfig(config);
 
+  configureEventMetricLogging(
+    resolvedConfig.metricsLogging?.mode === "event",
+    resolvedConfig.metricsLogging?.metricNames ?? [],
+  );
+
   const traceExporter = new OTLPTraceExporter({
     url: resolvedConfig.exporterUrl,
   });
@@ -143,6 +149,11 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig = {}) {
   if (started) return;
 
   const resolvedConfig = resolveTelemetryConfig(config);
+
+  configureEventMetricLogging(
+    resolvedConfig.metricsLogging?.mode === "event",
+    resolvedConfig.metricsLogging?.metricNames ?? [],
+  );
 
   const traceExporter = new OTLPTraceExporter({
     url: resolvedConfig.exporterUrl,

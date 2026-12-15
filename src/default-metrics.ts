@@ -43,7 +43,7 @@ export function startDefaultMetrics(serviceName: string) {
       result.observe(process.memoryUsage().heapTotal);
     });
 
-  // Memory used by C++ objects associated with JavaScript objects.
+  // Memory used JavaScript objects.
   meter
     .createObservableGauge("process.runtime.nodejs.memory.external", {
       description: "Memory used by external objects",

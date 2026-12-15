@@ -1,4 +1,5 @@
 import { metrics } from "@opentelemetry/api";
+import { Attributes } from "@opentelemetry/api";
 
 const meter = metrics.getMeter("dropletink/simple-otel-logger");
 
@@ -14,7 +15,14 @@ export interface CustomMetricsOptions {
  * @returns
  */
 export function createCounter(name: string, options?: CustomMetricsOptions) {
-  return meter.createCounter(name, options);
+  const counter = meter.createCounter(name, options);
+
+  return {
+    add(value: number, attributes?: Attributes) {
+      counter.add(value, attributes);
+      recordEventMetric(name, value, "sum");
+    },
+  };
 }
 
 export function createObservableCounter(
