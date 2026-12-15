@@ -9,8 +9,6 @@ const exportMetricsInterval = Number(
   process.env.OTEL_METRICS_EXPORT_INTERVAL ?? 1000,
 );
 const metricsLoggingEnabled = process.env.OTEL_METRICS_LOGGING === "true";
-const metricsLoggingMode: "event" | "periodic" =
-  process.env.OTEL_METRICS_LOGGING_MODE === "event" ? "event" : "periodic";
 
 const metricNames = (process.env.OTEL_METRICS_LOGGING_NAMES ?? "")
   .split(",")
@@ -28,11 +26,10 @@ const config = {
   metricsExporterUrl: metricURL,
   logsExporterUrl: logsURL,
   metricsExportIntervalinMS: exportMetricsInterval,
-  metricsLogging: metricsLoggingEnabled
-    ? { metricNames, mode: metricsLoggingMode }
-    : undefined,
+  metricsLogging: metricsLoggingEnabled ? { metricNames } : undefined,
 };
 
 if (config.serviceName) {
   initTelemetry(config);
 }
+ 

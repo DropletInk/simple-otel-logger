@@ -23,7 +23,6 @@ import {
   MultiLineJsonLogRecordExporter,
 } from "./console-exporters.js";
 import { createMetricReader, startDefaultMetrics } from "./default-metrics.js";
-import { configureEventMetricLogging } from "./custom-metrics.js";
 
 let started = false;
 
@@ -37,7 +36,6 @@ export interface TelemetryConfig {
   resourceAttributes?: Attributes;
   metricsLogging?: {
     metricNames: string[];
-    mode?: "periodic" | "event";
   };
 }
 
@@ -103,11 +101,6 @@ export function initTelemetry(config: TelemetryConfig = {}) {
 
   const resolvedConfig = resolveTelemetryConfig(config);
 
-  configureEventMetricLogging(
-    resolvedConfig.metricsLogging?.mode === "event",
-    resolvedConfig.metricsLogging?.metricNames ?? [],
-  );
-
   const traceExporter = new OTLPTraceExporter({
     url: resolvedConfig.exporterUrl,
   });
@@ -115,9 +108,7 @@ export function initTelemetry(config: TelemetryConfig = {}) {
   const metricReader = createMetricReader(
     resolvedConfig.metricsExporterUrl,
     resolvedConfig.metricsExportIntervalinMS,
-    resolvedConfig.metricsLogging?.mode === "periodic"
-      ? resolvedConfig.metricsLogging?.metricNames
-      : [],
+    resolvedConfig.metricsLogging?.metricNames,
   );
 
   const resource = resourceFromAttributes({
@@ -150,11 +141,6 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig = {}) {
 
   const resolvedConfig = resolveTelemetryConfig(config);
 
-  configureEventMetricLogging(
-    resolvedConfig.metricsLogging?.mode === "event",
-    resolvedConfig.metricsLogging?.metricNames ?? [],
-  );
-
   const traceExporter = new OTLPTraceExporter({
     url: resolvedConfig.exporterUrl,
   });
@@ -162,9 +148,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig = {}) {
   const metricReader = createMetricReader(
     resolvedConfig.metricsExporterUrl,
     resolvedConfig.metricsExportIntervalinMS,
-    resolvedConfig.metricsLogging?.mode === "periodic"
-      ? resolvedConfig.metricsLogging?.metricNames
-      : [],
+    resolvedConfig.metricsLogging?.metricNames,
   );
 
   const resource = resourceFromAttributes({
