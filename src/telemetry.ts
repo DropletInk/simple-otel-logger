@@ -8,8 +8,6 @@ import {
   SpanProcessor,
 } from "@opentelemetry/sdk-trace-base";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
-import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
   LoggerProvider,
@@ -19,16 +17,59 @@ import {
 } from "@opentelemetry/sdk-logs";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { logs } from "@opentelemetry/api-logs";
-import { SingleLineJsonLogRecordExporter, MultiLineJsonLogRecordExporter } from "./console-exporters.js"
+import { Attributes } from "@opentelemetry/api";
+import {
+  SingleLineJsonLogRecordExporter,
+  MultiLineJsonLogRecordExporter,
+} from "./console-exporters.js";
+import { createMetricReader, startDefaultMetrics } from "./default-metrics.js";
 
 let started = false;
 
 export interface TelemetryConfig {
-  serviceName: string;
+  serviceName?: string;
   environment?: string;
-  exporterUrl: string;
+  exporterUrl?: string;
   metricsExporterUrl?: string;
   logsExporterUrl?: string;
+  metricsExportIntervalinMS?: number;
+  resourceAttributes?: Attributes;
+  metricsLogging?: {
+    metricNames: string[];
+  };
+}
+
+interface ResolvedTelemetryConfig extends TelemetryConfig {
+  serviceName: string;
+  environment: string;
+  exporterUrl: string;
+}
+
+function resolveTelemetryConfig(
+  config: TelemetryConfig,
+): ResolvedTelemetryConfig {
+  const exporterUrl =
+    config.exporterUrl ?? process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
+
+  if (!exporterUrl) {
+    throw new Error("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT is missing");
+  }
+
+  return {
+    ...config,
+    serviceName:
+      config.serviceName ?? process.env.OTEL_SERVICE_NAME ?? "unknown service",
+    environment: config.environment ?? process.env.NODE_ENV ?? "development",
+    exporterUrl,
+    metricsExporterUrl:
+      config.metricsExporterUrl ??
+      process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT,
+    logsExporterUrl:
+      config.logsExporterUrl ?? process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT,
+    metricsExportIntervalinMS:
+      config.metricsExportIntervalinMS ??
+      Number(process.env.OTEL_METRICS_EXPORT_INTERVAL ?? 1000),
+  };
 }
 
 function buildLogProcessors(config: TelemetryConfig): LogRecordProcessor[] {
@@ -55,30 +96,30 @@ function buildLogProcessors(config: TelemetryConfig): LogRecordProcessor[] {
   return logProcessors;
 }
 
-export function initTelemetry(config: TelemetryConfig) {
+export function initTelemetry(config: TelemetryConfig = {}) {
   if (started) return;
 
+  const resolvedConfig = resolveTelemetryConfig(config);
+
   const traceExporter = new OTLPTraceExporter({
-    url: config.exporterUrl,
+    url: resolvedConfig.exporterUrl,
   });
 
-  const metricExporter = new OTLPMetricExporter({
-    url: config.metricsExporterUrl,
-  });
-
-  const metricReader = new PeriodicExportingMetricReader({
-    exporter: metricExporter,
-    exportIntervalMillis: 5000,
-  });
+  const metricReader = createMetricReader(
+    resolvedConfig.metricsExporterUrl,
+    resolvedConfig.metricsExportIntervalinMS,
+    resolvedConfig.metricsLogging?.metricNames,
+  );
 
   const resource = resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: config.serviceName,
-    "deployment.environment": config.environment ?? "dev",
+    ...resolvedConfig.resourceAttributes,
+    [ATTR_SERVICE_NAME]: resolvedConfig.serviceName,
+    "deployment.environment": resolvedConfig.environment,
   });
 
   const loggerProvider = new LoggerProvider({
     resource,
-    processors: buildLogProcessors(config),
+    processors: buildLogProcessors(resolvedConfig),
   });
 
   logs.setGlobalLoggerProvider(loggerProvider);
@@ -91,28 +132,29 @@ export function initTelemetry(config: TelemetryConfig) {
   });
 
   sdk.start();
+  startDefaultMetrics(resolvedConfig.serviceName);
   started = true;
 }
 
-export function getTelemetrySdkInitializer(config: TelemetryConfig) {
+export function getTelemetrySdkInitializer(config: TelemetryConfig = {}) {
   if (started) return;
 
+  const resolvedConfig = resolveTelemetryConfig(config);
+
   const traceExporter = new OTLPTraceExporter({
-    url: config.exporterUrl,
+    url: resolvedConfig.exporterUrl,
   });
 
-  const metricExporter = new OTLPMetricExporter({
-    url: config.metricsExporterUrl,
-  });
-
-  const metricReader = new PeriodicExportingMetricReader({
-    exporter: metricExporter,
-    exportIntervalMillis: 5000,
-  });
+  const metricReader = createMetricReader(
+    resolvedConfig.metricsExporterUrl,
+    resolvedConfig.metricsExportIntervalinMS,
+    resolvedConfig.metricsLogging?.metricNames,
+  );
 
   const resource = resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: config.serviceName,
-    "deployment.environment": config.environment ?? "dev",
+    ...resolvedConfig.resourceAttributes,
+    [ATTR_SERVICE_NAME]: resolvedConfig.serviceName,
+    "deployment.environment": resolvedConfig.environment,
   });
 
   const spanProcessors: SpanProcessor[] = [
@@ -120,7 +162,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig) {
   ];
 
   if (
-    config.environment !== "production" ||
+    resolvedConfig.environment !== "production" ||
     process.env.OTEL_LOG_CONSOLE === "true"
   ) {
     spanProcessors.push(new SimpleSpanProcessor(new ConsoleSpanExporter()));
@@ -128,7 +170,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig) {
 
   const loggerProvider = new LoggerProvider({
     resource,
-    processors: buildLogProcessors(config),
+    processors: buildLogProcessors(resolvedConfig),
   });
 
   logs.setGlobalLoggerProvider(loggerProvider);
@@ -142,6 +184,7 @@ export function getTelemetrySdkInitializer(config: TelemetryConfig) {
 
   return () => {
     sdk.start();
+    startDefaultMetrics(resolvedConfig.serviceName);
     started = true;
   };
 }
